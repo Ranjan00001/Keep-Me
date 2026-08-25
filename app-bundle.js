@@ -12761,7 +12761,7 @@
       }
       var objectIs = "function" === typeof Object.is ? Object.is : is;
       var useState11 = React21.useState;
-      var useEffect6 = React21.useEffect;
+      var useEffect7 = React21.useEffect;
       var useLayoutEffect2 = React21.useLayoutEffect;
       var useDebugValue2 = React21.useDebugValue;
       function useSyncExternalStore$2(subscribe, getSnapshot) {
@@ -12774,7 +12774,7 @@
           },
           [subscribe, value, getSnapshot]
         );
-        useEffect6(
+        useEffect7(
           function() {
             checkIfSnapshotChanged(inst) && forceUpdate({ inst });
             return subscribe(function() {
@@ -12827,12 +12827,12 @@
       }
       var objectIs = "function" === typeof Object.is ? Object.is : is;
       var useSyncExternalStore = shim.useSyncExternalStore;
-      var useRef3 = React21.useRef;
-      var useEffect6 = React21.useEffect;
+      var useRef4 = React21.useRef;
+      var useEffect7 = React21.useEffect;
       var useMemo3 = React21.useMemo;
       var useDebugValue2 = React21.useDebugValue;
       exports.useSyncExternalStoreWithSelector = function(subscribe, getSnapshot, getServerSnapshot, selector, isEqual) {
-        var instRef = useRef3(null);
+        var instRef = useRef4(null);
         if (null === instRef.current) {
           var inst = { hasValue: false, value: null };
           instRef.current = inst;
@@ -12872,7 +12872,7 @@
           [getSnapshot, getServerSnapshot, selector, isEqual]
         );
         var value = useSyncExternalStore(subscribe, instRef[0], instRef[1]);
-        useEffect6(
+        useEffect7(
           function() {
             inst.hasValue = true;
             inst.value = value;
@@ -13229,19 +13229,116 @@
   }) {
     const [flippedIds, setFlippedIds] = (0, import_react5.useState)(/* @__PURE__ */ new Set());
     const [selectedTopic, setSelectedTopic] = (0, import_react5.useState)("all");
+    const [studyMode, setStudyMode] = (0, import_react5.useState)(false);
+    const [activeIndex, setActiveIndex] = (0, import_react5.useState)(0);
+    const [isSubmitting, setIsSubmitting] = (0, import_react5.useState)(false);
+    const gridContainerRef = (0, import_react5.useRef)(null);
     const cardsToDisplay = (showAll ? allCards : dueCards).filter((c) => {
       if (selectedTopic === "all") return true;
       return c.topic === parseInt(selectedTopic);
     });
-    const toggleFlip = (id2) => {
+    (0, import_react5.useEffect)(() => {
+      setActiveIndex((prev) => {
+        if (cardsToDisplay.length === 0) return 0;
+        return Math.min(prev, cardsToDisplay.length - 1);
+      });
+    }, [cardsToDisplay.length]);
+    const toggleFlip = (0, import_react5.useCallback)((id2) => {
       setFlippedIds((prev) => {
         const next = new Set(prev);
         if (next.has(id2)) next.delete(id2);
         else next.add(id2);
         return next;
       });
-    };
-    return /* @__PURE__ */ import_react5.default.createElement("div", { className: "card-panel", style: { flex: 1 } }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "card-header" }, /* @__PURE__ */ import_react5.default.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.6rem" } }, /* @__PURE__ */ import_react5.default.createElement("h3", { style: { fontSize: "1rem", color: "var(--text-main)" } }, "Flashcards (", cardsToDisplay.length, ")"), /* @__PURE__ */ import_react5.default.createElement(
+    }, []);
+    const handleReviewActive = (0, import_react5.useCallback)(async (cardId) => {
+      if (isSubmitting || !cardId) return;
+      setIsSubmitting(true);
+      try {
+        await onCheckCard(cardId);
+        setActiveIndex((prev) => Math.min(prev, Math.max(0, cardsToDisplay.length - 2)));
+      } finally {
+        setIsSubmitting(false);
+      }
+    }, [isSubmitting, onCheckCard, cardsToDisplay.length]);
+    const handleNextCard = (0, import_react5.useCallback)(() => {
+      if (cardsToDisplay.length === 0) return;
+      setActiveIndex((prev) => (prev + 1) % cardsToDisplay.length);
+    }, [cardsToDisplay.length]);
+    const handlePrevCard = (0, import_react5.useCallback)(() => {
+      if (cardsToDisplay.length === 0) return;
+      setActiveIndex((prev) => (prev - 1 + cardsToDisplay.length) % cardsToDisplay.length);
+    }, [cardsToDisplay.length]);
+    (0, import_react5.useEffect)(() => {
+      const handleKeyDown = (e) => {
+        const target = e.target;
+        if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) {
+          return;
+        }
+        if (cardsToDisplay.length === 0) {
+          if (e.key === "Escape" && studyMode) {
+            e.preventDefault();
+            setStudyMode(false);
+          }
+          return;
+        }
+        const currentCard = cardsToDisplay[activeIndex];
+        switch (e.key) {
+          case " ":
+            e.preventDefault();
+            if (currentCard) toggleFlip(currentCard.id);
+            break;
+          case "ArrowRight":
+          case "j":
+          case "J":
+            e.preventDefault();
+            handleNextCard();
+            break;
+          case "ArrowLeft":
+          case "k":
+          case "K":
+            e.preventDefault();
+            handlePrevCard();
+            break;
+          case "Enter":
+          case "r":
+          case "R":
+            e.preventDefault();
+            if (currentCard) {
+              handleReviewActive(currentCard.id);
+            }
+            break;
+          case "Delete":
+          case "Backspace":
+            if (e.shiftKey && currentCard) {
+              e.preventDefault();
+              if (confirm("Archive this card?")) onDeleteCard(currentCard.id);
+            }
+            break;
+          case "Escape":
+            e.preventDefault();
+            if (studyMode) {
+              setStudyMode(false);
+            }
+            break;
+          default:
+            break;
+        }
+      };
+      window.addEventListener("keydown", handleKeyDown);
+      return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [
+      cardsToDisplay,
+      activeIndex,
+      studyMode,
+      toggleFlip,
+      handleNextCard,
+      handlePrevCard,
+      handleReviewActive,
+      onDeleteCard
+    ]);
+    const activeCard = cardsToDisplay[activeIndex];
+    return /* @__PURE__ */ import_react5.default.createElement("div", { className: "card-panel", style: { flex: 1, display: "flex", flexDirection: "column" } }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "card-header", style: { flexWrap: "wrap", gap: "0.5rem" } }, /* @__PURE__ */ import_react5.default.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.5rem" } }, /* @__PURE__ */ import_react5.default.createElement("h3", { style: { fontSize: "1rem", color: "var(--text-main)", margin: 0 } }, "Flashcards (", cardsToDisplay.length, ")"), /* @__PURE__ */ import_react5.default.createElement(
       "button",
       {
         className: "btn",
@@ -13249,7 +13346,16 @@
         onClick: onToggleShowAll
       },
       showAll ? "Show Due Only" : "Show All"
-    )), /* @__PURE__ */ import_react5.default.createElement(
+    ), /* @__PURE__ */ import_react5.default.createElement(
+      "button",
+      {
+        className: `btn ${studyMode ? "btn-primary" : ""}`,
+        style: { fontSize: "0.75rem", padding: "0.2rem 0.6rem" },
+        onClick: () => setStudyMode(!studyMode),
+        title: "Toggle Focused Study Session (Keyboard Friendly)"
+      },
+      studyMode ? "\u{1F4CB} Grid View" : "\u{1F3AF} Study Mode"
+    )), /* @__PURE__ */ import_react5.default.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.4rem" } }, /* @__PURE__ */ import_react5.default.createElement(
       "select",
       {
         className: "select-input",
@@ -13259,52 +13365,121 @@
       },
       /* @__PURE__ */ import_react5.default.createElement("option", { value: "all" }, "All Topics"),
       TOPIC_LABELS.map((lbl, idx) => /* @__PURE__ */ import_react5.default.createElement("option", { key: idx, value: idx }, lbl))
-    )), /* @__PURE__ */ import_react5.default.createElement("div", { className: "flashcard-grid" }, cardsToDisplay.length === 0 ? /* @__PURE__ */ import_react5.default.createElement("div", { style: { padding: "3rem 1rem", textAlign: "center", color: "var(--text-dim)", fontSize: "0.85rem" } }, showAll ? "No flashcards created yet." : "\u{1F389} No cards due for review today!") : cardsToDisplay.map((card) => {
-      const isFlipped = flippedIds.has(card.id);
-      const topicName = TOPIC_LABELS[card.topic] || "General";
-      return /* @__PURE__ */ import_react5.default.createElement(
-        "div",
+    ))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "shortcut-legend" }, /* @__PURE__ */ import_react5.default.createElement("span", { className: "shortcut-hint" }, /* @__PURE__ */ import_react5.default.createElement("kbd", { className: "kbd-pill" }, "Space"), " Flip"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "shortcut-hint" }, /* @__PURE__ */ import_react5.default.createElement("kbd", { className: "kbd-pill" }, "\u2190"), " / ", /* @__PURE__ */ import_react5.default.createElement("kbd", { className: "kbd-pill" }, "\u2192"), " Prev/Next"), /* @__PURE__ */ import_react5.default.createElement("span", { className: "shortcut-hint" }, /* @__PURE__ */ import_react5.default.createElement("kbd", { className: "kbd-pill" }, "Enter"), " / ", /* @__PURE__ */ import_react5.default.createElement("kbd", { className: "kbd-pill" }, "R"), " Review"), studyMode && /* @__PURE__ */ import_react5.default.createElement("span", { className: "shortcut-hint" }, /* @__PURE__ */ import_react5.default.createElement("kbd", { className: "kbd-pill" }, "Esc"), " Exit")), studyMode ? /* @__PURE__ */ import_react5.default.createElement("div", { className: "study-session-view" }, cardsToDisplay.length === 0 ? /* @__PURE__ */ import_react5.default.createElement("div", { className: "study-complete-card" }, /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "2.5rem", marginBottom: "0.75rem" } }, "\u{1F389}"), /* @__PURE__ */ import_react5.default.createElement("h4", { style: { color: "var(--text-main)", margin: "0 0 0.5rem 0" } }, "All Cards Completed!"), /* @__PURE__ */ import_react5.default.createElement("p", { style: { color: "var(--text-dim)", fontSize: "0.85rem", maxWidth: "300px", margin: "0 auto 1.25rem" } }, showAll ? "You have reviewed all available flashcards in this topic." : "You have cleared all flashcards due for review today. Great work!"), /* @__PURE__ */ import_react5.default.createElement("div", { style: { display: "flex", gap: "0.5rem", justifyContent: "center" } }, /* @__PURE__ */ import_react5.default.createElement("button", { className: "btn", onClick: () => setStudyMode(false) }, "Back to Grid"), !showAll && /* @__PURE__ */ import_react5.default.createElement("button", { className: "btn btn-primary", onClick: onToggleShowAll }, "Review All Cards"))) : activeCard && /* @__PURE__ */ import_react5.default.createElement("div", { className: "study-card-container" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "study-progress-header" }, /* @__PURE__ */ import_react5.default.createElement("span", { style: { fontSize: "0.75rem", color: "var(--text-dim)" } }, "Card ", activeIndex + 1, " of ", cardsToDisplay.length), /* @__PURE__ */ import_react5.default.createElement("div", { className: "study-progress-track" }, /* @__PURE__ */ import_react5.default.createElement(
+      "div",
+      {
+        className: "study-progress-fill",
+        style: { width: `${(activeIndex + 1) / cardsToDisplay.length * 100}%` }
+      }
+    ))), /* @__PURE__ */ import_react5.default.createElement(
+      "div",
+      {
+        className: `card-scene study-card-scene ${flippedIds.has(activeCard.id) ? "is-flipped" : ""}`,
+        onClick: () => toggleFlip(activeCard.id),
+        tabIndex: 0,
+        role: "button",
+        "aria-pressed": flippedIds.has(activeCard.id),
+        "aria-label": flippedIds.has(activeCard.id) ? "Flashcard answer" : "Flashcard question"
+      },
+      /* @__PURE__ */ import_react5.default.createElement("div", { className: "card-flipper" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "card-face card-face-front study-card-face" }, /* @__PURE__ */ import_react5.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, /* @__PURE__ */ import_react5.default.createElement("span", { className: "status-badge status-active", style: { fontSize: "0.7rem" } }, TOPIC_LABELS[activeCard.topic] || "General"), /* @__PURE__ */ import_react5.default.createElement("span", { style: { fontSize: "0.75rem", color: "var(--text-dim)" } }, "Reviewed ", activeCard.review_count || 0, "x")), /* @__PURE__ */ import_react5.default.createElement("div", { className: "study-card-content" }, activeCard.front), /* @__PURE__ */ import_react5.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, /* @__PURE__ */ import_react5.default.createElement("span", { className: "study-flip-hint" }, "Press ", /* @__PURE__ */ import_react5.default.createElement("kbd", { className: "kbd-pill" }, "Space"), " or click to reveal answer \u21BA"), /* @__PURE__ */ import_react5.default.createElement(
+        "button",
         {
-          key: card.id,
-          className: `card-scene ${isFlipped ? "is-flipped" : ""}`,
-          onClick: () => toggleFlip(card.id),
-          onKeyDown: (e) => {
-            if (e.key === " " || e.key === "Enter") {
-              e.preventDefault();
-              toggleFlip(card.id);
-            }
+          className: "btn-danger-icon",
+          onClick: (e) => {
+            e.stopPropagation();
+            if (confirm("Archive this card?")) onDeleteCard(activeCard.id);
           },
-          tabIndex: 0,
-          role: "button",
-          "aria-pressed": isFlipped,
-          "aria-label": isFlipped ? "Flashcard answer, press space to flip back" : "Flashcard question, press space to reveal answer"
+          title: "Archive card (Shift + Backspace)"
         },
-        /* @__PURE__ */ import_react5.default.createElement("div", { className: "card-flipper" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "card-face card-face-front" }, /* @__PURE__ */ import_react5.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, /* @__PURE__ */ import_react5.default.createElement("span", { className: "status-badge status-active", style: { fontSize: "0.65rem" } }, topicName), /* @__PURE__ */ import_react5.default.createElement("span", { style: { fontSize: "0.72rem", color: "var(--text-dim)" } }, "Reviewed ", card.review_count || 0, "x")), /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "0.95rem", fontWeight: 600, color: "var(--text-main)", margin: "0.5rem 0" } }, card.front), /* @__PURE__ */ import_react5.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, /* @__PURE__ */ import_react5.default.createElement("span", { style: { fontSize: "0.72rem", color: "var(--text-muted)" } }, "Click to reveal answer \u21BA"), /* @__PURE__ */ import_react5.default.createElement(
-          "button",
-          {
-            className: "btn-danger-icon",
-            onClick: (e) => {
-              e.stopPropagation();
-              if (confirm("Archive this card?")) onDeleteCard(card.id);
-            }
+        "\u2715"
+      ))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "card-face card-face-back study-card-face" }, /* @__PURE__ */ import_react5.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, /* @__PURE__ */ import_react5.default.createElement("span", { style: { fontSize: "0.72rem", color: "var(--accent-blue)", fontWeight: 600, textTransform: "uppercase" } }, "Answer / Explanation"), /* @__PURE__ */ import_react5.default.createElement("span", { style: { fontSize: "0.75rem", color: "var(--text-dim)" } }, "Interval: ", activeCard.interval || 7, " days")), /* @__PURE__ */ import_react5.default.createElement("div", { className: "study-card-content", style: { whiteSpace: "pre-wrap" } }, activeCard.back), /* @__PURE__ */ import_react5.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, /* @__PURE__ */ import_react5.default.createElement(
+        "button",
+        {
+          className: "btn btn-primary",
+          style: { fontSize: "0.8rem", padding: "0.35rem 0.8rem" },
+          onClick: (e) => {
+            e.stopPropagation();
+            handleReviewActive(activeCard.id);
           },
-          "\u2715"
-        ))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "card-face card-face-back" }, /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "0.72rem", color: "var(--accent-blue)", fontWeight: 600, textTransform: "uppercase" } }, "Answer / Explanation"), /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "0.9rem", color: "var(--text-main)", margin: "0.5rem 0", whiteSpace: "pre-wrap" } }, card.back), /* @__PURE__ */ import_react5.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, /* @__PURE__ */ import_react5.default.createElement(
-          "button",
+          disabled: isSubmitting
+        },
+        "\u2713 Mark Reviewed ",
+        /* @__PURE__ */ import_react5.default.createElement("kbd", { className: "kbd-pill", style: { marginLeft: "4px" } }, "Enter")
+      ), /* @__PURE__ */ import_react5.default.createElement("span", { className: "study-flip-hint" }, /* @__PURE__ */ import_react5.default.createElement("kbd", { className: "kbd-pill" }, "Space"), " flip back \u21BA"))))
+    ), /* @__PURE__ */ import_react5.default.createElement("div", { className: "study-controls" }, /* @__PURE__ */ import_react5.default.createElement(
+      "button",
+      {
+        className: "btn",
+        onClick: handlePrevCard,
+        disabled: cardsToDisplay.length <= 1,
+        style: { fontSize: "0.8rem" }
+      },
+      "\u2190 Previous"
+    ), /* @__PURE__ */ import_react5.default.createElement(
+      "button",
+      {
+        className: "btn",
+        onClick: () => toggleFlip(activeCard.id),
+        style: { fontSize: "0.8rem" }
+      },
+      flippedIds.has(activeCard.id) ? "Show Question" : "Show Answer"
+    ), /* @__PURE__ */ import_react5.default.createElement(
+      "button",
+      {
+        className: "btn",
+        onClick: handleNextCard,
+        disabled: cardsToDisplay.length <= 1,
+        style: { fontSize: "0.8rem" }
+      },
+      "Next \u2192"
+    )))) : (
+      /* Standard Grid View */
+      /* @__PURE__ */ import_react5.default.createElement("div", { className: "flashcard-grid", ref: gridContainerRef }, cardsToDisplay.length === 0 ? /* @__PURE__ */ import_react5.default.createElement("div", { style: { padding: "3rem 1rem", textAlign: "center", color: "var(--text-dim)", fontSize: "0.85rem" } }, showAll ? "No flashcards created yet." : "\u{1F389} No cards due for review today!") : cardsToDisplay.map((card, idx) => {
+        const isFlipped = flippedIds.has(card.id);
+        const isActive = idx === activeIndex;
+        const topicName = TOPIC_LABELS[card.topic] || "General";
+        return /* @__PURE__ */ import_react5.default.createElement(
+          "div",
           {
-            className: "btn btn-primary",
-            style: { fontSize: "0.75rem", padding: "0.25rem 0.6rem" },
-            onClick: (e) => {
-              e.stopPropagation();
-              onCheckCard(card.id);
-            }
+            key: card.id,
+            className: `card-scene ${isFlipped ? "is-flipped" : ""} ${isActive ? "is-active-card" : ""}`,
+            onClick: () => {
+              setActiveIndex(idx);
+              toggleFlip(card.id);
+            },
+            tabIndex: 0,
+            role: "button",
+            "aria-pressed": isFlipped,
+            "aria-label": isFlipped ? "Flashcard answer" : "Flashcard question"
           },
-          "\u2713 Mark Reviewed (",
-          card.interval || 7,
-          "d)"
-        ), /* @__PURE__ */ import_react5.default.createElement("span", { style: { fontSize: "0.72rem", color: "var(--text-muted)" } }, "Click to flip back \u21BA"))))
-      );
-    })), /* @__PURE__ */ import_react5.default.createElement("button", { className: "fab-add-card", onClick: onOpenAddModal }, "+ Card"));
+          /* @__PURE__ */ import_react5.default.createElement("div", { className: "card-flipper" }, /* @__PURE__ */ import_react5.default.createElement("div", { className: "card-face card-face-front" }, /* @__PURE__ */ import_react5.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, /* @__PURE__ */ import_react5.default.createElement("span", { className: "status-badge status-active", style: { fontSize: "0.65rem" } }, topicName), /* @__PURE__ */ import_react5.default.createElement("span", { style: { fontSize: "0.72rem", color: "var(--text-dim)" } }, "Reviewed ", card.review_count || 0, "x")), /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "0.95rem", fontWeight: 600, color: "var(--text-main)", margin: "0.5rem 0" } }, card.front), /* @__PURE__ */ import_react5.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, /* @__PURE__ */ import_react5.default.createElement("span", { style: { fontSize: "0.72rem", color: "var(--text-muted)" } }, "Click to reveal answer \u21BA"), /* @__PURE__ */ import_react5.default.createElement(
+            "button",
+            {
+              className: "btn-danger-icon",
+              onClick: (e) => {
+                e.stopPropagation();
+                if (confirm("Archive this card?")) onDeleteCard(card.id);
+              }
+            },
+            "\u2715"
+          ))), /* @__PURE__ */ import_react5.default.createElement("div", { className: "card-face card-face-back" }, /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "0.72rem", color: "var(--accent-blue)", fontWeight: 600, textTransform: "uppercase" } }, "Answer / Explanation"), /* @__PURE__ */ import_react5.default.createElement("div", { style: { fontSize: "0.9rem", color: "var(--text-main)", margin: "0.5rem 0", whiteSpace: "pre-wrap" } }, card.back), /* @__PURE__ */ import_react5.default.createElement("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } }, /* @__PURE__ */ import_react5.default.createElement(
+            "button",
+            {
+              className: "btn btn-primary",
+              style: { fontSize: "0.75rem", padding: "0.25rem 0.6rem" },
+              onClick: (e) => {
+                e.stopPropagation();
+                handleReviewActive(card.id);
+              },
+              disabled: isSubmitting
+            },
+            "\u2713 Mark Reviewed (",
+            card.interval || 7,
+            "d)"
+          ), /* @__PURE__ */ import_react5.default.createElement("span", { style: { fontSize: "0.72rem", color: "var(--text-muted)" } }, "Click to flip back \u21BA"))))
+        );
+      }))
+    ), /* @__PURE__ */ import_react5.default.createElement("button", { className: "fab-add-card", onClick: onOpenAddModal }, "+ Card"));
   }
 
   // src/components/tracker/AddCardModal.jsx
@@ -16614,9 +16789,6 @@
     [Position.Top]: Position.Bottom,
     [Position.Bottom]: Position.Top
   };
-  function getConnectionStatus(isValid) {
-    return isValid === null ? null : isValid ? "valid" : "invalid";
-  }
   var isEdgeBase = (element) => !!element && typeof element === "object" && "id" in element && "source" in element && "target" in element;
   var isNodeBase = (element) => !!element && typeof element === "object" && "id" in element && "position" in element && !("source" in element) && !("target" in element);
   var isInternalNodeBase = (element) => !!element && typeof element === "object" && "id" in element && "internals" in element && !("source" in element) && !("target" in element);
@@ -17016,6 +17188,39 @@
   }
   function mergeAriaLabelConfig(partial) {
     return { ...defaultAriaLabelConfig, ...partial || {} };
+  }
+  function isDomNodeVisible(selector) {
+    const el = typeof document !== "undefined" ? document.querySelector(selector) : null;
+    if (!el || !el.isConnected)
+      return false;
+    const style2 = getComputedStyle(el);
+    if (style2.display === "none")
+      return false;
+    if (style2.visibility === "hidden" || style2.visibility === "collapse")
+      return false;
+    if (style2.opacity === "0")
+      return false;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0)
+      return false;
+    return true;
+  }
+  var warningDisplayed = false;
+  function handleAttributionWarning(library) {
+    if (warningDisplayed || true) {
+      return;
+    }
+    warningDisplayed = true;
+    const framework = `${library.charAt(0).toUpperCase() + library.slice(1)} Flow`;
+    setTimeout(() => {
+      if (!isDomNodeVisible(`.${library}-flow__attribution`)) {
+        console.warn(`${framework}: It seems like you are hiding the attribution. Please only do this when you are subscribed to ${framework} Pro: https://${library}flow.dev/remove-attr
+%cYou can ignore this warning if you are subscribed.`, "font-style: italic;");
+      }
+    }, 1e3);
+  }
+  function getConnectionStatus(isValid) {
+    return isValid === null ? null : isValid ? "valid" : "invalid";
   }
   function getPointerPosition(event, { snapGrid = [0, 0], snapToGrid = false, transform: transform2, containerBounds }) {
     const { x, y } = getEventPosition(event);
@@ -19302,6 +19507,12 @@
   Panel.displayName = "Panel";
   var link = `https://reactflow.dev${true ? "?utm_source=attribution" : "/attribution"}`;
   function Attribution({ proOptions, position = "bottom-right" }) {
+    (0, import_react9.useEffect)(() => {
+      if (true) {
+        return;
+      }
+      handleAttributionWarning("react");
+    }, []);
     if (proOptions?.hideAttribution) {
       return null;
     }
@@ -22254,9 +22465,16 @@
       width: s.width / s.transform[2],
       height: s.height / s.transform[2]
     };
+    let hasVisibleNode = false;
+    for (const node of s.nodeLookup.values()) {
+      if (!node.hidden) {
+        hasVisibleNode = true;
+        break;
+      }
+    }
     return {
       viewBB,
-      boundingRect: s.nodeLookup.size > 0 ? getBoundsOfRects(getInternalNodesBounds(s.nodeLookup, { filter: filterHidden }), viewBB) : viewBB,
+      boundingRect: hasVisibleNode ? getBoundsOfRects(getInternalNodesBounds(s.nodeLookup, { filter: filterHidden }), viewBB) : viewBB,
       rfId: s.rfId,
       panZoom: s.panZoom,
       translateExtent: s.translateExtent,
@@ -22297,7 +22515,7 @@
   }) {
     const store = useStoreApi();
     const svg = (0, import_react9.useRef)(null);
-    const { boundingRect, viewBB, rfId, panZoom, translateExtent, flowWidth, flowHeight, ariaLabelConfig } = useStore(selector$1, areEqual);
+    const { boundingRect, panZoom, viewBB, rfId, translateExtent, flowWidth, flowHeight, ariaLabelConfig } = useStore(selector$1, areEqual);
     const elementWidth = style2?.width ?? defaultWidth;
     const elementHeight = style2?.height ?? defaultHeight;
     const scaledWidth = boundingRect.width / elementWidth;
@@ -22315,10 +22533,11 @@
     const minimapInstance = (0, import_react9.useRef)();
     viewScaleRef.current = viewScale;
     (0, import_react9.useEffect)(() => {
-      if (svg.current && panZoom) {
+      const currentPanZoom = store.getState().panZoom;
+      if (svg.current && currentPanZoom) {
         minimapInstance.current = XYMinimap({
           domNode: svg.current,
-          panZoom,
+          panZoom: currentPanZoom,
           getTransform: () => store.getState().transform,
           getViewScale: () => viewScaleRef.current
         });
@@ -22342,10 +22561,11 @@
       const [x2, y2] = minimapInstance.current?.pointer(event) || [0, 0];
       onClick(event, { x: x2, y: y2 });
     } : void 0;
-    const onSvgNodeClick = onNodeClick ? (0, import_react9.useCallback)((event, nodeId) => {
+    const nodeClickHandler = (0, import_react9.useCallback)((event, nodeId) => {
       const node = store.getState().nodeLookup.get(nodeId).internals.userNode;
-      onNodeClick(event, node);
-    }, []) : void 0;
+      onNodeClick?.(event, node);
+    }, [onNodeClick]);
+    const onSvgNodeClick = onNodeClick ? nodeClickHandler : void 0;
     const _ariaLabel = ariaLabel ?? ariaLabelConfig["minimap.ariaLabel"];
     return (0, import_jsx_runtime.jsx)(Panel, { position, style: {
       ...style2,
