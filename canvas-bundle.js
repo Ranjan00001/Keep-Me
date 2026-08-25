@@ -15996,9 +15996,6 @@
     [Position.Top]: Position.Bottom,
     [Position.Bottom]: Position.Top
   };
-  function getConnectionStatus(isValid) {
-    return isValid === null ? null : isValid ? "valid" : "invalid";
-  }
   var isEdgeBase = (element) => !!element && typeof element === "object" && "id" in element && "source" in element && "target" in element;
   var isNodeBase = (element) => !!element && typeof element === "object" && "id" in element && "position" in element && !("source" in element) && !("target" in element);
   var isInternalNodeBase = (element) => !!element && typeof element === "object" && "id" in element && "internals" in element && !("source" in element) && !("target" in element);
@@ -16019,16 +16016,20 @@
     if (nodes.length === 0) {
       return { x: 0, y: 0, width: 0, height: 0 };
     }
+    let hasNode = false;
     const box = nodes.reduce((currBox, nodeOrId) => {
       const isId = typeof nodeOrId === "string";
       let currentNode = !params.nodeLookup && !isId ? nodeOrId : void 0;
       if (params.nodeLookup) {
         currentNode = isId ? params.nodeLookup.get(nodeOrId) : !isInternalNodeBase(nodeOrId) ? params.nodeLookup.get(nodeOrId.id) : nodeOrId;
       }
-      const nodeBox = currentNode ? nodeToBox(currentNode, params.nodeOrigin) : { x: 0, y: 0, x2: 0, y2: 0 };
-      return getBoundsOfBoxes(currBox, nodeBox);
+      if (!currentNode) {
+        return currBox;
+      }
+      hasNode = true;
+      return getBoundsOfBoxes(currBox, nodeToBox(currentNode, params.nodeOrigin));
     }, { x: Infinity, y: Infinity, x2: -Infinity, y2: -Infinity });
-    return boxToRect(box);
+    return hasNode ? boxToRect(box) : { x: 0, y: 0, width: 0, height: 0 };
   };
   var getInternalNodesBounds = (nodeLookup, params = {}) => {
     let box = { x: Infinity, y: Infinity, x2: -Infinity, y2: -Infinity };
@@ -16114,8 +16115,7 @@
       if (!parentNode) {
         onError?.("005", errorMessages["error005"]());
       } else {
-        const parentWidth = parentNode.measured.width;
-        const parentHeight = parentNode.measured.height;
+        const { width: parentWidth, height: parentHeight } = getNodeDimensions(parentNode);
         if (parentWidth && parentHeight) {
           extent = [
             [parentX, parentY],
@@ -16395,6 +16395,39 @@
   }
   function mergeAriaLabelConfig(partial) {
     return { ...defaultAriaLabelConfig, ...partial || {} };
+  }
+  function isDomNodeVisible(selector) {
+    const el = typeof document !== "undefined" ? document.querySelector(selector) : null;
+    if (!el || !el.isConnected)
+      return false;
+    const style2 = getComputedStyle(el);
+    if (style2.display === "none")
+      return false;
+    if (style2.visibility === "hidden" || style2.visibility === "collapse")
+      return false;
+    if (style2.opacity === "0")
+      return false;
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0)
+      return false;
+    return true;
+  }
+  var warningDisplayed = false;
+  function handleAttributionWarning(library) {
+    if (warningDisplayed || true) {
+      return;
+    }
+    warningDisplayed = true;
+    const framework = `${library.charAt(0).toUpperCase() + library.slice(1)} Flow`;
+    setTimeout(() => {
+      if (!isDomNodeVisible(`.${library}-flow__attribution`)) {
+        console.warn(`${framework}: It seems like you are hiding the attribution. Please only do this when you are subscribed to ${framework} Pro: https://${library}flow.dev/remove-attr
+%cYou can ignore this warning if you are subscribed.`, "font-style: italic;");
+      }
+    }, 1e3);
+  }
+  function getConnectionStatus(isValid) {
+    return isValid === null ? null : isValid ? "valid" : "invalid";
   }
   function getPointerPosition(event, { snapGrid = [0, 0], snapToGrid = false, transform: transform2, containerBounds }) {
     const { x, y } = getEventPosition(event);
@@ -17941,12 +17974,12 @@
       }
     };
   }
-  function createFilter({ zoomActivationKeyPressed, zoomOnScroll, zoomOnPinch, panOnDrag, panOnScroll, zoomOnDoubleClick, userSelectionActive, noWheelClassName, noPanClassName, lib, connectionInProgress }) {
+  function createFilter({ panActivationKeyPressed, zoomActivationKeyPressed, zoomOnScroll, zoomOnPinch, panOnDrag, panOnScroll, zoomOnDoubleClick, userSelectionActive, noWheelClassName, noPanClassName, lib, connectionInProgress }) {
     return (event) => {
       const zoomScroll = zoomActivationKeyPressed || zoomOnScroll;
       const pinchZoom = zoomOnPinch && event.ctrlKey;
       const isWheelEvent = event.type === "wheel";
-      if (event.button === 1 && event.type === "mousedown" && (isWrappedWithClass(event, `${lib}-flow__node`) || isWrappedWithClass(event, `${lib}-flow__edge`))) {
+      if (event.button === 1 && event.type === "mousedown" && (isWrappedWithClass(event, `${lib}-flow__node`) || isWrappedWithClass(event, `${lib}-flow__edge`) || isWrappedWithClass(event, `${lib}-flow__selection`) || isWrappedWithClass(event, `${lib}-flow__nodesselection`))) {
         return true;
       }
       if (!panOnDrag && !zoomScroll && !panOnScroll && !zoomOnDoubleClick && !zoomOnPinch) {
@@ -17981,7 +18014,7 @@
         return false;
       }
       const buttonAllowed = Array.isArray(panOnDrag) && panOnDrag.includes(event.button) || !event.button || event.button <= 1;
-      return (!event.ctrlKey || isWheelEvent) && buttonAllowed;
+      return (!event.ctrlKey || isWheelEvent || panActivationKeyPressed) && buttonAllowed;
     };
   }
   function XYPanZoom({ domNode, minZoom, maxZoom, translateExtent, viewport, onPanZoom, onPanZoomStart, onPanZoomEnd, onDraggingChange }) {
@@ -18030,7 +18063,7 @@
       }
       return false;
     }
-    function update({ noWheelClassName, noPanClassName, onPaneContextMenu, userSelectionActive, panOnScroll, panOnDrag, panOnScrollMode, panOnScrollSpeed, preventScrolling, zoomOnPinch, zoomOnScroll, zoomOnDoubleClick, zoomActivationKeyPressed, lib, onTransformChange, connectionInProgress, paneClickDistance, selectionOnDrag }) {
+    function update({ noWheelClassName, noPanClassName, onPaneContextMenu, userSelectionActive, panOnScroll, panOnDrag, panOnScrollMode, panOnScrollSpeed, preventScrolling, zoomOnPinch, zoomOnScroll, zoomOnDoubleClick, panActivationKeyPressed = false, zoomActivationKeyPressed, lib, onTransformChange, connectionInProgress, paneClickDistance, selectionOnDrag }) {
       if (userSelectionActive && !zoomPanValues.isZoomingOrPanning) {
         destroy();
       }
@@ -18077,6 +18110,7 @@
       });
       d3ZoomInstance.on("end", panZoomEndHandler);
       const filter2 = createFilter({
+        panActivationKeyPressed,
         zoomActivationKeyPressed,
         panOnDrag,
         zoomOnScroll,
@@ -18680,6 +18714,12 @@
   Panel.displayName = "Panel";
   var link = `https://reactflow.dev${true ? "?utm_source=attribution" : "/attribution"}`;
   function Attribution({ proOptions, position = "bottom-right" }) {
+    (0, import_react2.useEffect)(() => {
+      if (true) {
+        return;
+      }
+      handleAttributionWarning("react");
+    }, []);
     if (proOptions?.hideAttribution) {
       return null;
     }
@@ -18888,7 +18928,7 @@
     const [keyCodes, keysToWatch] = (0, import_react2.useMemo)(() => {
       if (keyCode !== null) {
         const keyCodeArr = Array.isArray(keyCode) ? keyCode : [keyCode];
-        const keys = keyCodeArr.filter((kc) => typeof kc === "string").map((kc) => kc.replace("+", "\n").replace("\n\n", "\n+").split("\n"));
+        const keys = keyCodeArr.filter((kc) => typeof kc === "string").map((kc) => kc.replace(/\+/g, "\n").replace("\n\n", "\n+").split("\n"));
         const keysFlat = keys.reduce((res, item) => res.concat(...item), []);
         return [keys, keysFlat];
       }
@@ -19491,7 +19531,7 @@
     lib: s.lib,
     connectionInProgress: s.connection.inProgress
   });
-  function ZoomPane({ onPaneContextMenu, zoomOnScroll = true, zoomOnPinch = true, panOnScroll = false, panOnScrollSpeed = 0.5, panOnScrollMode = PanOnScrollMode.Free, zoomOnDoubleClick = true, panOnDrag = true, defaultViewport: defaultViewport2, translateExtent, minZoom, maxZoom, zoomActivationKeyCode, preventScrolling = true, children: children2, noWheelClassName, noPanClassName, onViewportChange, isControlledViewport, paneClickDistance, selectionOnDrag }) {
+  function ZoomPane({ onPaneContextMenu, zoomOnScroll = true, zoomOnPinch = true, panOnScroll = false, panActivationKeyPressed, panOnScrollSpeed = 0.5, panOnScrollMode = PanOnScrollMode.Free, zoomOnDoubleClick = true, panOnDrag = true, defaultViewport: defaultViewport2, translateExtent, minZoom, maxZoom, zoomActivationKeyCode, preventScrolling = true, children: children2, noWheelClassName, noPanClassName, onViewportChange, isControlledViewport, paneClickDistance, selectionOnDrag }) {
     const store = useStoreApi();
     const zoomPane = (0, import_react2.useRef)(null);
     const { userSelectionActive, lib, connectionInProgress } = useStore(selector$i, shallow$1);
@@ -19546,6 +19586,7 @@
         zoomOnScroll,
         zoomOnPinch,
         panOnScroll,
+        panActivationKeyPressed,
         panOnScrollSpeed,
         panOnScrollMode,
         zoomOnDoubleClick,
@@ -19566,6 +19607,7 @@
       zoomOnScroll,
       zoomOnPinch,
       panOnScroll,
+      panActivationKeyPressed,
       panOnScrollSpeed,
       panOnScrollMode,
       zoomOnDoubleClick,
@@ -19652,6 +19694,9 @@
       }
     };
     const onPointerDownCapture = (event) => {
+      if (event.pointerType === "touch" && panOnDrag !== false && !selectionKeyPressed) {
+        return;
+      }
       const { domNode, transform: transform2 } = store.getState();
       containerBounds.current = domNode?.getBoundingClientRect();
       if (!containerBounds.current)
@@ -20177,7 +20222,7 @@
     const _selectionOnDrag = selectionOnDrag && panOnDrag !== true;
     const isSelecting = selectionKeyPressed || userSelectionActive || _selectionOnDrag;
     useGlobalKeyHandler({ deleteKeyCode, multiSelectionKeyCode });
-    return (0, import_jsx_runtime.jsx)(ZoomPane, { onPaneContextMenu, elementsSelectable, zoomOnScroll, zoomOnPinch, panOnScroll, panOnScrollSpeed, panOnScrollMode, zoomOnDoubleClick, panOnDrag: !selectionKeyPressed && panOnDrag, defaultViewport: defaultViewport2, translateExtent, minZoom, maxZoom, zoomActivationKeyCode, preventScrolling, noWheelClassName, noPanClassName, onViewportChange, isControlledViewport, paneClickDistance, selectionOnDrag: _selectionOnDrag, children: (0, import_jsx_runtime.jsxs)(Pane, { onSelectionStart, onSelectionEnd, onPaneClick, onPaneMouseEnter, onPaneMouseMove, onPaneMouseLeave, onPaneContextMenu, onPaneScroll, panOnDrag, autoPanOnSelection, isSelecting: !!isSelecting, selectionMode, selectionKeyPressed, paneClickDistance, selectionOnDrag: _selectionOnDrag, children: [children2, nodesSelectionActive && (0, import_jsx_runtime.jsx)(NodesSelection, { onSelectionContextMenu, noPanClassName, disableKeyboardA11y })] }) });
+    return (0, import_jsx_runtime.jsx)(ZoomPane, { onPaneContextMenu, elementsSelectable, zoomOnScroll, zoomOnPinch, panOnScroll, panActivationKeyPressed, panOnScrollSpeed, panOnScrollMode, zoomOnDoubleClick, panOnDrag: !selectionKeyPressed && panOnDrag, defaultViewport: defaultViewport2, translateExtent, minZoom, maxZoom, zoomActivationKeyCode, preventScrolling, noWheelClassName, noPanClassName, onViewportChange, isControlledViewport, paneClickDistance, selectionOnDrag: _selectionOnDrag, children: (0, import_jsx_runtime.jsxs)(Pane, { onSelectionStart, onSelectionEnd, onPaneClick, onPaneMouseEnter, onPaneMouseMove, onPaneMouseLeave, onPaneContextMenu, onPaneScroll, panOnDrag, autoPanOnSelection, isSelecting: !!isSelecting, selectionMode, selectionKeyPressed, paneClickDistance, selectionOnDrag: _selectionOnDrag, children: [children2, nodesSelectionActive && (0, import_jsx_runtime.jsx)(NodesSelection, { onSelectionContextMenu, noPanClassName, disableKeyboardA11y })] }) });
   }
   FlowRendererComponent.displayName = "FlowRenderer";
   var FlowRenderer = (0, import_react2.memo)(FlowRendererComponent);
@@ -20777,7 +20822,7 @@
         ...edgePosition || nullPosition,
         zIndex: zIndex2
       };
-    }, [edge.source, edge.target, edge.sourceHandle, edge.targetHandle, edge.selected, edge.zIndex]), shallow$1);
+    }, [edge.source, edge.target, edge.sourceHandle, edge.targetHandle, edge.selected, edge.zIndex, onError]), shallow$1);
     const markerStartUrl = (0, import_react2.useMemo)(() => edge.markerStart ? `url('#${getMarkerId(edge.markerStart, rfId)}')` : void 0, [edge.markerStart, rfId]);
     const markerEndUrl = (0, import_react2.useMemo)(() => edge.markerEnd ? `url('#${getMarkerId(edge.markerEnd, rfId)}')` : void 0, [edge.markerEnd, rfId]);
     if (edge.hidden || sourceX === null || sourceY === null || targetX === null || targetY === null) {
@@ -21137,10 +21182,10 @@
         zIndexMode
       }),
       setNodes: (nodes2) => {
-        const { nodeLookup, parentLookup, nodeOrigin: nodeOrigin2, elevateNodesOnSelect, fitViewQueued, zIndexMode: zIndexMode2, nodesSelectionActive } = get3();
+        const { nodeLookup, parentLookup, nodeOrigin: nodeOrigin2, nodeExtent: nodeExtent2, elevateNodesOnSelect, fitViewQueued, zIndexMode: zIndexMode2, nodesSelectionActive } = get3();
         const { nodesInitialized, hasSelectedNodes } = adoptUserNodes(nodes2, nodeLookup, parentLookup, {
           nodeOrigin: nodeOrigin2,
-          nodeExtent,
+          nodeExtent: nodeExtent2,
           elevateNodesOnSelect,
           checkEquality: true,
           zIndexMode: zIndexMode2
@@ -21478,8 +21523,8 @@
     const offsetXY = Array.isArray(offset) ? offset : [offset, offset];
     const patternDimensions = isCross ? [scaledSize, scaledSize] : scaledGap;
     const scaledOffset = [
-      offsetXY[0] * transform2[2] || 1 + patternDimensions[0] / 2,
-      offsetXY[1] * transform2[2] || 1 + patternDimensions[1] / 2
+      offsetXY[0] * transform2[2] + patternDimensions[0] / 2,
+      offsetXY[1] * transform2[2] + patternDimensions[1] / 2
     ];
     const _patternId = `${patternId}${id2 ? id2 : ""}`;
     return (0, import_jsx_runtime.jsxs)("svg", { className: cc(["react-flow__background", className]), style: {
@@ -21619,9 +21664,16 @@
       width: s.width / s.transform[2],
       height: s.height / s.transform[2]
     };
+    let hasVisibleNode = false;
+    for (const node of s.nodeLookup.values()) {
+      if (!node.hidden) {
+        hasVisibleNode = true;
+        break;
+      }
+    }
     return {
       viewBB,
-      boundingRect: s.nodeLookup.size > 0 ? getBoundsOfRects(getInternalNodesBounds(s.nodeLookup, { filter: filterHidden }), viewBB) : viewBB,
+      boundingRect: hasVisibleNode ? getBoundsOfRects(getInternalNodesBounds(s.nodeLookup, { filter: filterHidden }), viewBB) : viewBB,
       rfId: s.rfId,
       panZoom: s.panZoom,
       translateExtent: s.translateExtent,
@@ -21662,7 +21714,7 @@
   }) {
     const store = useStoreApi();
     const svg = (0, import_react2.useRef)(null);
-    const { boundingRect, viewBB, rfId, panZoom, translateExtent, flowWidth, flowHeight, ariaLabelConfig } = useStore(selector$1, areEqual);
+    const { boundingRect, panZoom, viewBB, rfId, translateExtent, flowWidth, flowHeight, ariaLabelConfig } = useStore(selector$1, areEqual);
     const elementWidth = style2?.width ?? defaultWidth;
     const elementHeight = style2?.height ?? defaultHeight;
     const scaledWidth = boundingRect.width / elementWidth;
@@ -21680,10 +21732,11 @@
     const minimapInstance = (0, import_react2.useRef)();
     viewScaleRef.current = viewScale;
     (0, import_react2.useEffect)(() => {
-      if (svg.current && panZoom) {
+      const currentPanZoom = store.getState().panZoom;
+      if (svg.current && currentPanZoom) {
         minimapInstance.current = XYMinimap({
           domNode: svg.current,
-          panZoom,
+          panZoom: currentPanZoom,
           getTransform: () => store.getState().transform,
           getViewScale: () => viewScaleRef.current
         });
@@ -21707,10 +21760,11 @@
       const [x2, y2] = minimapInstance.current?.pointer(event) || [0, 0];
       onClick(event, { x: x2, y: y2 });
     } : void 0;
-    const onSvgNodeClick = onNodeClick ? (0, import_react2.useCallback)((event, nodeId) => {
+    const nodeClickHandler = (0, import_react2.useCallback)((event, nodeId) => {
       const node = store.getState().nodeLookup.get(nodeId).internals.userNode;
-      onNodeClick(event, node);
-    }, []) : void 0;
+      onNodeClick?.(event, node);
+    }, [onNodeClick]);
+    const onSvgNodeClick = onNodeClick ? nodeClickHandler : void 0;
     const _ariaLabel = ariaLabel ?? ariaLabelConfig["minimap.ariaLabel"];
     return (0, import_jsx_runtime.jsx)(Panel, { position, style: {
       ...style2,
