@@ -22508,59 +22508,7 @@
         return { ...d, tests };
       });
     };
-    return /* @__PURE__ */ import_react10.default.createElement("div", { className: "design-grid" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "canvas-panel" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-header" }, "1. Constraints"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-body" }, /* @__PURE__ */ import_react10.default.createElement(
-      "textarea",
-      {
-        className: "panel-textarea",
-        value: design.constraints || "",
-        onChange: (e) => setDesign((d) => ({ ...d, constraints: e.target.value })),
-        placeholder: "Input sizes, data bounds, edge cases..."
-      }
-    ))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "canvas-panel panel-ideas" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-header" }, "2. Ideas & Strategy"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-body" }, /* @__PURE__ */ import_react10.default.createElement(
-      "textarea",
-      {
-        className: "panel-textarea",
-        value: design.ideas || "",
-        onChange: (e) => setDesign((d) => ({ ...d, ideas: e.target.value })),
-        placeholder: "Describe 1-3 algorithmic ideas, trade-offs..."
-      }
-    ))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "canvas-panel" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-header" }, "3. Complexity"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-body" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "complexity-inputs" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "complexity-group" }, /* @__PURE__ */ import_react10.default.createElement("label", null, "Time Complexity"), /* @__PURE__ */ import_react10.default.createElement(
-      "input",
-      {
-        type: "text",
-        value: design.complexity_time || "",
-        onChange: (e) => setDesign((d) => ({ ...d, complexity_time: e.target.value })),
-        placeholder: "e.g. O(n log n)"
-      }
-    )), /* @__PURE__ */ import_react10.default.createElement("div", { className: "complexity-group" }, /* @__PURE__ */ import_react10.default.createElement("label", null, "Memory / Space"), /* @__PURE__ */ import_react10.default.createElement(
-      "input",
-      {
-        type: "text",
-        value: design.complexity_space || "",
-        onChange: (e) => setDesign((d) => ({ ...d, complexity_space: e.target.value })),
-        placeholder: "e.g. O(n)"
-      }
-    ))))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "canvas-panel panel-code" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-header" }, "4. Implementation (Java)"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-body" }, /* @__PURE__ */ import_react10.default.createElement(
-      "textarea",
-      {
-        className: "panel-textarea code-textarea",
-        value: design.code || "",
-        onChange: (e) => setDesign((d) => ({ ...d, code: e.target.value })),
-        onKeyDown: (e) => {
-          if (e.key === "Tab") {
-            e.preventDefault();
-            const start2 = e.target.selectionStart;
-            const end = e.target.selectionEnd;
-            const val = e.target.value;
-            e.target.value = val.substring(0, start2) + "    " + val.substring(end);
-            e.target.selectionStart = e.target.selectionEnd = start2 + 4;
-            setDesign((d) => ({ ...d, code: e.target.value }));
-          }
-        },
-        spellCheck: "false",
-        placeholder: "// Write code solution here..."
-      }
-    ))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "canvas-panel panel-tests" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-header test-cases-header" }, /* @__PURE__ */ import_react10.default.createElement("span", null, "5. Test Cases"), /* @__PURE__ */ import_react10.default.createElement("button", { className: "btn-sm", onClick: addTestCase }, "+ Add Case")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-body tests-table-wrapper" }, /* @__PURE__ */ import_react10.default.createElement("table", { className: "tests-table" }, /* @__PURE__ */ import_react10.default.createElement("thead", null, /* @__PURE__ */ import_react10.default.createElement("tr", null, /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-input" }, "Input"), /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-expected" }, "Expected Output"), /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-notes" }, "Notes / Boundary"), /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-action" }))), /* @__PURE__ */ import_react10.default.createElement("tbody", null, (design.tests || []).map((t, idx) => /* @__PURE__ */ import_react10.default.createElement("tr", { key: idx }, /* @__PURE__ */ import_react10.default.createElement("td", null, /* @__PURE__ */ import_react10.default.createElement(
+    return /* @__PURE__ */ import_react10.default.createElement("div", { className: "design-grid" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "canvas-panel panel-tests" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-header test-cases-header" }, /* @__PURE__ */ import_react10.default.createElement("span", null, "1. Test Cases"), /* @__PURE__ */ import_react10.default.createElement("button", { className: "btn-sm", onClick: addTestCase }, "+ Add Case")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-body tests-table-wrapper" }, /* @__PURE__ */ import_react10.default.createElement("table", { className: "tests-table" }, /* @__PURE__ */ import_react10.default.createElement("thead", null, /* @__PURE__ */ import_react10.default.createElement("tr", null, /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-input" }, "Input"), /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-expected" }, "Expected Output"), /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-notes" }, "Notes / Boundary"), /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-action" }))), /* @__PURE__ */ import_react10.default.createElement("tbody", null, (design.tests || []).map((t, idx) => /* @__PURE__ */ import_react10.default.createElement("tr", { key: idx }, /* @__PURE__ */ import_react10.default.createElement("td", null, /* @__PURE__ */ import_react10.default.createElement(
       "input",
       {
         type: "text",
@@ -22584,7 +22532,35 @@
         onChange: (e) => updateTestCase(idx, "notes", e.target.value),
         placeholder: "Notes..."
       }
-    )), /* @__PURE__ */ import_react10.default.createElement("td", { className: "cell-action" }, /* @__PURE__ */ import_react10.default.createElement("button", { className: "btn-danger-icon", onClick: () => removeTestCase(idx) }, "\u2715")))))))));
+    )), /* @__PURE__ */ import_react10.default.createElement("td", { className: "cell-action" }, /* @__PURE__ */ import_react10.default.createElement("button", { className: "btn-danger-icon", onClick: () => removeTestCase(idx) }, "\u2715")))))))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "canvas-panel panel-ideas" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-header" }, "2. Ideas & Strategy"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-body" }, /* @__PURE__ */ import_react10.default.createElement(
+      "textarea",
+      {
+        className: "panel-textarea",
+        value: design.ideas || "",
+        onChange: (e) => setDesign((d) => ({ ...d, ideas: e.target.value })),
+        placeholder: "Describe 1-3 algorithmic ideas, trade-offs..."
+      }
+    ))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "canvas-panel panel-code" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-header" }, "3. Implementation (HTML)"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-body" }, /* @__PURE__ */ import_react10.default.createElement(
+      "textarea",
+      {
+        className: "panel-textarea code-textarea",
+        value: design.code || "",
+        onChange: (e) => setDesign((d) => ({ ...d, code: e.target.value })),
+        onKeyDown: (e) => {
+          if (e.key === "Tab") {
+            e.preventDefault();
+            const start2 = e.target.selectionStart;
+            const end = e.target.selectionEnd;
+            const val = e.target.value;
+            e.target.value = val.substring(0, start2) + "    " + val.substring(end);
+            e.target.selectionStart = e.target.selectionEnd = start2 + 4;
+            setDesign((d) => ({ ...d, code: e.target.value }));
+          }
+        },
+        spellCheck: "false",
+        placeholder: "<!-- Write your HTML here -->"
+      }
+    ))));
   }
 
   // src/components/canvas/TraceTab.jsx
@@ -23540,7 +23516,7 @@
       ideas: "1. Brute force with double loop: O(n^2) time, O(1) space.\n2. Hash map to store complement (target - nums[i]): O(n) time, O(n) space.",
       complexity_time: "O(n)",
       complexity_space: "O(n)",
-      code: "class Solution {\n    public int[] twoSum(int[] nums, int target) {\n        Map<Integer, Integer> map = new HashMap<>();\n        for (int i = 0; i < nums.length; i++) {\n            int complement = target - nums[i];\n            if (map.containsKey(complement)) {\n                return new int[] { map.get(complement), i };\n            }\n            map.put(nums[i], i);\n        }\n        return new int[0];\n    }\n}",
+      code: "<!DOCTYPE html>\n<html>\n  <body>\n    <!-- Write your HTML solution here -->\n  </body>\n</html>",
       tests: [
         { input: "nums = [2,7,11,15], target = 9", expected: "[0,1]", notes: "Standard case" },
         { input: "nums = [3,2,4], target = 6", expected: "[1,2]", notes: "Not at start" },

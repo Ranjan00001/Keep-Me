@@ -12,7 +12,7 @@ const defaultData = {
     ideas: '1. Brute force with double loop: O(n^2) time, O(1) space.\n2. Hash map to store complement (target - nums[i]): O(n) time, O(n) space.',
     complexity_time: 'O(n)',
     complexity_space: 'O(n)',
-    code: 'class Solution {\n    public int[] twoSum(int[] nums, int target) {\n        Map<Integer, Integer> map = new HashMap<>();\n        for (int i = 0; i < nums.length; i++) {\n            int complement = target - nums[i];\n            if (map.containsKey(complement)) {\n                return new int[] { map.get(complement), i };\n            }\n            map.put(nums[i], i);\n        }\n        return new int[0];\n    }\n}',
+    code: '<!DOCTYPE html>\n<html>\n  <body>\n    <!-- Write your HTML solution here -->\n  </body>\n</html>',
     tests: [
       { input: 'nums = [2,7,11,15], target = 9', expected: '[0,1]', notes: 'Standard case' },
       { input: 'nums = [3,2,4], target = 6', expected: '[1,2]', notes: 'Not at start' },

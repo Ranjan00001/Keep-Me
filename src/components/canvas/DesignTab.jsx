@@ -26,88 +26,10 @@ export default function DesignTab({ design, setDesign }) {
 
   return (
     <div className="design-grid">
-      {/* 1. Constraints */}
-      <div className="canvas-panel">
-        <div className="panel-header">1. Constraints</div>
-        <div className="panel-body">
-          <textarea
-            className="panel-textarea"
-            value={design.constraints || ''}
-            onChange={(e) => setDesign(d => ({ ...d, constraints: e.target.value }))}
-            placeholder="Input sizes, data bounds, edge cases..."
-          />
-        </div>
-      </div>
-
-      {/* 2. Ideas */}
-      <div className="canvas-panel panel-ideas">
-        <div className="panel-header">2. Ideas & Strategy</div>
-        <div className="panel-body">
-          <textarea
-            className="panel-textarea"
-            value={design.ideas || ''}
-            onChange={(e) => setDesign(d => ({ ...d, ideas: e.target.value }))}
-            placeholder="Describe 1-3 algorithmic ideas, trade-offs..."
-          />
-        </div>
-      </div>
-
-      {/* 3. Complexity */}
-      <div className="canvas-panel">
-        <div className="panel-header">3. Complexity</div>
-        <div className="panel-body">
-          <div className="complexity-inputs">
-            <div className="complexity-group">
-              <label>Time Complexity</label>
-              <input
-                type="text"
-                value={design.complexity_time || ''}
-                onChange={(e) => setDesign(d => ({ ...d, complexity_time: e.target.value }))}
-                placeholder="e.g. O(n log n)"
-              />
-            </div>
-            <div className="complexity-group">
-              <label>Memory / Space</label>
-              <input
-                type="text"
-                value={design.complexity_space || ''}
-                onChange={(e) => setDesign(d => ({ ...d, complexity_space: e.target.value }))}
-                placeholder="e.g. O(n)"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 4. Code */}
-      <div className="canvas-panel panel-code">
-        <div className="panel-header">4. Implementation (Java)</div>
-        <div className="panel-body">
-          <textarea
-            className="panel-textarea code-textarea"
-            value={design.code || ''}
-            onChange={(e) => setDesign(d => ({ ...d, code: e.target.value }))}
-            onKeyDown={(e) => {
-              if (e.key === 'Tab') {
-                e.preventDefault();
-                const start = e.target.selectionStart;
-                const end = e.target.selectionEnd;
-                const val = e.target.value;
-                e.target.value = val.substring(0, start) + '    ' + val.substring(end);
-                e.target.selectionStart = e.target.selectionEnd = start + 4;
-                setDesign(d => ({ ...d, code: e.target.value }));
-              }
-            }}
-            spellCheck="false"
-            placeholder="// Write code solution here..."
-          />
-        </div>
-      </div>
-
-      {/* 5. Tests */}
+      {/* 1. Test cases */}
       <div className="canvas-panel panel-tests">
         <div className="panel-header test-cases-header">
-          <span>5. Test Cases</span>
+          <span>1. Test Cases</span>
           <button className="btn-sm" onClick={addTestCase}>+ Add Case</button>
         </div>
         <div className="panel-body tests-table-wrapper">
@@ -154,6 +76,44 @@ export default function DesignTab({ design, setDesign }) {
               ))}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* 2. Ideas */}
+      <div className="canvas-panel panel-ideas">
+        <div className="panel-header">2. Ideas & Strategy</div>
+        <div className="panel-body">
+          <textarea
+            className="panel-textarea"
+            value={design.ideas || ''}
+            onChange={(e) => setDesign(d => ({ ...d, ideas: e.target.value }))}
+            placeholder="Describe 1-3 algorithmic ideas, trade-offs..."
+          />
+        </div>
+      </div>
+
+      {/* 3. Code */}
+      <div className="canvas-panel panel-code">
+        <div className="panel-header">3. Implementation (HTML)</div>
+        <div className="panel-body">
+          <textarea
+            className="panel-textarea code-textarea"
+            value={design.code || ''}
+            onChange={(e) => setDesign(d => ({ ...d, code: e.target.value }))}
+            onKeyDown={(e) => {
+              if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = e.target.selectionStart;
+                const end = e.target.selectionEnd;
+                const val = e.target.value;
+                e.target.value = val.substring(0, start) + '    ' + val.substring(end);
+                e.target.selectionStart = e.target.selectionEnd = start + 4;
+                setDesign(d => ({ ...d, code: e.target.value }));
+              }
+            }}
+            spellCheck="false"
+            placeholder="<!-- Write your HTML here -->"
+          />
         </div>
       </div>
     </div>

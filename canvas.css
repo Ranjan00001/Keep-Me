@@ -125,8 +125,8 @@ body, .canvas-root {
 /* ───────── Tab 1: Design Canvas Layout ──────────────────── */
 .design-grid {
   display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr 1.6fr;
-  grid-template-rows: 1fr 220px;
+  grid-template-columns: 2fr 1.4fr 2fr;
+  grid-template-rows: 1fr;
   gap: 0.85rem;
   padding: 1rem;
   height: 100%;
@@ -212,11 +212,6 @@ textarea.code-textarea {
 }
 
 /* Tests Table */
-.panel-tests {
-  grid-column: 1 / -1;
-  grid-row: 2;
-}
-
 .tests-table-wrapper {
   flex: 1;
   overflow-y: auto;
@@ -719,12 +714,8 @@ textarea.code-textarea {
 /* Responsive Media Queries */
 @media (max-width: 1024px) {
   .design-grid {
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto auto auto auto;
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
     overflow-y: auto;
-  }
-  .panel-tests {
-    grid-column: 1 / -1;
-    grid-row: auto;
   }
 }
