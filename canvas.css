@@ -254,6 +254,11 @@ textarea.code-textarea {
   justify-content: space-between;
   align-items: center;
 }
+.test-header-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
 .col-input { width: 35%; }
 .col-expected { width: 30%; }
 .col-notes { width: 30%; }

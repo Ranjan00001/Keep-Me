@@ -12827,12 +12827,12 @@
       }
       var objectIs = "function" === typeof Object.is ? Object.is : is;
       var useSyncExternalStore = shim.useSyncExternalStore;
-      var useRef3 = React21.useRef;
+      var useRef4 = React21.useRef;
       var useEffect6 = React21.useEffect;
       var useMemo3 = React21.useMemo;
       var useDebugValue2 = React21.useDebugValue;
       exports.useSyncExternalStoreWithSelector = function(subscribe, getSnapshot, getServerSnapshot, selector, isEqual) {
-        var instRef = useRef3(null);
+        var instRef = useRef4(null);
         if (null === instRef.current) {
           var inst = { hasValue: false, value: null };
           instRef.current = inst;
@@ -22488,6 +22488,7 @@
   // src/components/canvas/DesignTab.jsx
   var import_react10 = __toESM(require_react());
   function DesignTab({ design, setDesign }) {
+    const fileInputRef = (0, import_react10.useRef)(null);
     const addTestCase = () => {
       setDesign((d) => ({
         ...d,
@@ -22508,7 +22509,33 @@
         return { ...d, tests };
       });
     };
-    return /* @__PURE__ */ import_react10.default.createElement("div", { className: "design-grid" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "canvas-panel panel-tests" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-header test-cases-header" }, /* @__PURE__ */ import_react10.default.createElement("span", null, "1. Test Cases"), /* @__PURE__ */ import_react10.default.createElement("button", { className: "btn-sm", onClick: addTestCase }, "+ Add Case")), /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-body tests-table-wrapper" }, /* @__PURE__ */ import_react10.default.createElement("table", { className: "tests-table" }, /* @__PURE__ */ import_react10.default.createElement("thead", null, /* @__PURE__ */ import_react10.default.createElement("tr", null, /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-input" }, "Input"), /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-expected" }, "Expected Output"), /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-notes" }, "Notes / Boundary"), /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-action" }))), /* @__PURE__ */ import_react10.default.createElement("tbody", null, (design.tests || []).map((t, idx) => /* @__PURE__ */ import_react10.default.createElement("tr", { key: idx }, /* @__PURE__ */ import_react10.default.createElement("td", null, /* @__PURE__ */ import_react10.default.createElement(
+    const saveDesign = () => {
+      const blob = new Blob([JSON.stringify(design, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "design.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
+    const openDesign = (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          setDesign((d) => ({ ...d, ...parsed }));
+        } catch (err) {
+          alert("Could not open design file: invalid JSON.");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    };
+    return /* @__PURE__ */ import_react10.default.createElement("div", { className: "design-grid" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "canvas-panel panel-tests" }, /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-header test-cases-header" }, /* @__PURE__ */ import_react10.default.createElement("span", null, "1. Test Cases"), /* @__PURE__ */ import_react10.default.createElement("div", { className: "test-header-actions" }, /* @__PURE__ */ import_react10.default.createElement("button", { className: "btn-sm", onClick: saveDesign }, "Save Design"), /* @__PURE__ */ import_react10.default.createElement("button", { className: "btn-sm", onClick: () => fileInputRef.current?.click() }, "Open Design"), /* @__PURE__ */ import_react10.default.createElement("button", { className: "btn-sm", onClick: addTestCase }, "+ Add Case"))), /* @__PURE__ */ import_react10.default.createElement("div", { className: "panel-body tests-table-wrapper" }, /* @__PURE__ */ import_react10.default.createElement("table", { className: "tests-table" }, /* @__PURE__ */ import_react10.default.createElement("thead", null, /* @__PURE__ */ import_react10.default.createElement("tr", null, /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-input" }, "Input"), /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-expected" }, "Expected Output"), /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-notes" }, "Notes / Boundary"), /* @__PURE__ */ import_react10.default.createElement("th", { className: "col-action" }))), /* @__PURE__ */ import_react10.default.createElement("tbody", null, (design.tests || []).map((t, idx) => /* @__PURE__ */ import_react10.default.createElement("tr", { key: idx }, /* @__PURE__ */ import_react10.default.createElement("td", null, /* @__PURE__ */ import_react10.default.createElement(
       "input",
       {
         type: "text",
@@ -22560,7 +22587,16 @@
         spellCheck: "false",
         placeholder: "<!-- Write your HTML here -->"
       }
-    ))));
+    ))), /* @__PURE__ */ import_react10.default.createElement(
+      "input",
+      {
+        ref: fileInputRef,
+        type: "file",
+        accept: "application/json,.json",
+        style: { display: "none" },
+        onChange: openDesign
+      }
+    ));
   }
 
   // src/components/canvas/TraceTab.jsx

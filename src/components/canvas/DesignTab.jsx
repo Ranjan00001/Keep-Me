@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useRef } from 'react';
 
 export default function DesignTab({ design, setDesign }) {
+  const fileInputRef = useRef(null);
+
   const addTestCase = () => {
     setDesign(d => ({
       ...d,
@@ -24,13 +26,45 @@ export default function DesignTab({ design, setDesign }) {
     });
   };
 
+  const saveDesign = () => {
+    const blob = new Blob([JSON.stringify(design, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'design.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const openDesign = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        setDesign(d => ({ ...d, ...parsed }));
+      } catch (err) {
+        alert('Could not open design file: invalid JSON.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
   return (
     <div className="design-grid">
       {/* 1. Test cases */}
       <div className="canvas-panel panel-tests">
         <div className="panel-header test-cases-header">
           <span>1. Test Cases</span>
-          <button className="btn-sm" onClick={addTestCase}>+ Add Case</button>
+          <div className="test-header-actions">
+            <button className="btn-sm" onClick={saveDesign}>Save Design</button>
+            <button className="btn-sm" onClick={() => fileInputRef.current?.click()}>Open Design</button>
+            <button className="btn-sm" onClick={addTestCase}>+ Add Case</button>
+          </div>
         </div>
         <div className="panel-body tests-table-wrapper">
           <table className="tests-table">
@@ -116,6 +150,13 @@ export default function DesignTab({ design, setDesign }) {
           />
         </div>
       </div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/json,.json"
+        style={{ display: 'none' }}
+        onChange={openDesign}
+      />
     </div>
   );
 }
