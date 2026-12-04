@@ -13116,6 +13116,28 @@
       setEntryText("");
     };
     const entries = project.entries || [];
+    const handleExport = () => {
+      const byDate = /* @__PURE__ */ new Map();
+      entries.forEach((entry) => {
+        if (!byDate.has(entry.date)) byDate.set(entry.date, []);
+        byDate.get(entry.date).push(entry);
+      });
+      const lines = [`# ${project.name}`, ""];
+      for (const [date, dayEntries] of byDate) {
+        lines.push(`## ${date}`);
+        dayEntries.forEach((entry) => {
+          lines.push(`- [${entry.done ? "x" : " "}] ${entry.text}`);
+        });
+        lines.push("");
+      }
+      const blob = new Blob([lines.join("\n")], { type: "text/markdown" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${project.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-log.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
     return /* @__PURE__ */ import_react4.default.createElement("div", { className: "card-panel", style: { flex: 1 } }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "card-header" }, /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("h3", { style: { fontSize: "1.1rem", color: "var(--text-main)" } }, project.name), project.url && /* @__PURE__ */ import_react4.default.createElement(
       "a",
       {
@@ -13125,7 +13147,15 @@
         style: { fontSize: "0.8rem", color: "var(--accent-blue)", textDecoration: "none" }
       },
       project.url
-    )), /* @__PURE__ */ import_react4.default.createElement("span", { style: { fontSize: "0.8rem", color: "var(--text-dim)" } }, entries.length, " ", entries.length === 1 ? "entry" : "entries")), /* @__PURE__ */ import_react4.default.createElement("form", { onSubmit: handleAdd, style: { padding: "0.75rem 1rem", borderBottom: "1px solid var(--border-color)", display: "flex", gap: "0.6rem" } }, /* @__PURE__ */ import_react4.default.createElement(
+    )), /* @__PURE__ */ import_react4.default.createElement("div", { style: { display: "flex", alignItems: "center", gap: "0.6rem" } }, /* @__PURE__ */ import_react4.default.createElement("span", { style: { fontSize: "0.8rem", color: "var(--text-dim)" } }, entries.length, " ", entries.length === 1 ? "entry" : "entries"), entries.length > 0 && /* @__PURE__ */ import_react4.default.createElement(
+      "button",
+      {
+        className: "btn",
+        style: { fontSize: "0.75rem", padding: "0.2rem 0.55rem" },
+        onClick: handleExport
+      },
+      "\u2B07 Export"
+    ))), /* @__PURE__ */ import_react4.default.createElement("form", { onSubmit: handleAdd, style: { padding: "0.75rem 1rem", borderBottom: "1px solid var(--border-color)", display: "flex", gap: "0.6rem" } }, /* @__PURE__ */ import_react4.default.createElement(
       "input",
       {
         type: "date",
