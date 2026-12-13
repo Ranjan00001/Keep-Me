@@ -13046,7 +13046,7 @@
       return part;
     });
   }
-  function EntryItem({ entry, onToggleDone, onDelete, onUpdateText }) {
+  function EntryItem({ entry, onToggleDone, onDelete, onUpdateText, dragProps = {}, dragClass = "" }) {
     const [isEditing, setIsEditing] = (0, import_react3.useState)(false);
     const [text, setText] = (0, import_react3.useState)(entry.text || "");
     const handleBlur = () => {
@@ -13055,52 +13055,73 @@
         onUpdateText(entry.id, text);
       }
     };
-    return /* @__PURE__ */ import_react3.default.createElement("div", { className: `entry-card ${entry.done ? "entry-done" : ""}` }, /* @__PURE__ */ import_react3.default.createElement(
-      "input",
-      {
-        type: "checkbox",
-        className: "entry-checkbox",
-        checked: Boolean(entry.done),
-        onChange: () => onToggleDone(entry.id, !entry.done)
-      }
-    ), /* @__PURE__ */ import_react3.default.createElement("div", { className: "entry-content" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "entry-date" }, entry.date), isEditing ? /* @__PURE__ */ import_react3.default.createElement(
-      "textarea",
-      {
-        className: "select-input",
-        style: { fontSize: "0.86rem", resize: "vertical" },
-        value: text,
-        onChange: (e) => setText(e.target.value),
-        onBlur: handleBlur,
-        autoFocus: true
-      }
-    ) : /* @__PURE__ */ import_react3.default.createElement(
+    return /* @__PURE__ */ import_react3.default.createElement(
       "div",
       {
-        className: "entry-text",
-        onDoubleClick: () => setIsEditing(true),
-        title: "Double-click to edit text"
+        className: `entry-card ${entry.done ? "entry-done" : ""} ${dragClass}`,
+        draggable: !isEditing,
+        ...dragProps
       },
-      renderTextWithLinks(entry.text)
-    )), /* @__PURE__ */ import_react3.default.createElement(
-      "button",
-      {
-        className: "btn-danger-icon",
-        onClick: () => onDelete(entry.id),
-        title: "Archive entry"
-      },
-      "\u2715"
-    ));
+      /* @__PURE__ */ import_react3.default.createElement(
+        "input",
+        {
+          type: "checkbox",
+          className: "entry-checkbox",
+          checked: Boolean(entry.done),
+          onChange: () => onToggleDone(entry.id, !entry.done)
+        }
+      ),
+      /* @__PURE__ */ import_react3.default.createElement("div", { className: "entry-content" }, /* @__PURE__ */ import_react3.default.createElement("div", { className: "entry-date" }, entry.date), isEditing ? /* @__PURE__ */ import_react3.default.createElement(
+        "textarea",
+        {
+          className: "select-input",
+          style: { fontSize: "0.86rem", resize: "vertical" },
+          value: text,
+          onChange: (e) => setText(e.target.value),
+          onBlur: handleBlur,
+          autoFocus: true
+        }
+      ) : /* @__PURE__ */ import_react3.default.createElement(
+        "div",
+        {
+          className: "entry-text",
+          onDoubleClick: () => setIsEditing(true),
+          title: "Double-click to edit text"
+        },
+        renderTextWithLinks(entry.text)
+      )),
+      /* @__PURE__ */ import_react3.default.createElement(
+        "button",
+        {
+          className: "btn-danger-icon",
+          onClick: () => onDelete(entry.id),
+          title: "Archive entry"
+        },
+        "\u2715"
+      )
+    );
   }
 
   // src/components/tracker/ProjectDetail.jsx
+  function moveEntry(list, fromId, toId) {
+    const next = [...list];
+    const from = next.findIndex((e) => e.id === fromId);
+    const to = next.findIndex((e) => e.id === toId);
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    return next;
+  }
   function ProjectDetail({
     project,
     onAddEntry,
     onToggleEntryDone,
     onDeleteEntry,
-    onUpdateEntryText
+    onUpdateEntryText,
+    onReorderEntries
   }) {
     const [entryText, setEntryText] = (0, import_react4.useState)("");
+    const [dragId, setDragId] = (0, import_react4.useState)(null);
+    const [overId, setOverId] = (0, import_react4.useState)(null);
     const [entryDate, setEntryDate] = (0, import_react4.useState)(() => (/* @__PURE__ */ new Date()).toISOString().slice(0, 10));
     if (!project) {
       return /* @__PURE__ */ import_react4.default.createElement("div", { className: "card-panel", style: { flex: 1, padding: "2.5rem", textAlign: "center", color: "var(--text-muted)" } }, /* @__PURE__ */ import_react4.default.createElement("p", null, "No project selected."), /* @__PURE__ */ import_react4.default.createElement("p", { style: { fontSize: "0.8rem", marginTop: "0.4rem" } }, "Select a project or click ", /* @__PURE__ */ import_react4.default.createElement("strong", null, "+ New"), " to begin."));
@@ -13116,6 +13137,33 @@
       setEntryText("");
     };
     const entries = project.entries || [];
+    const dragged = entries.find((e) => e.id === dragId);
+    const canDropOn = (target) => dragged && dragged.id !== target.id && dragged.date === target.date;
+    const endDrag = () => {
+      setDragId(null);
+      setOverId(null);
+    };
+    const dragPropsFor = (entry) => ({
+      onDragStart: (e) => {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", String(entry.id));
+        setDragId(entry.id);
+      },
+      onDragOver: (e) => {
+        if (!canDropOn(entry)) return;
+        e.preventDefault();
+        if (overId !== entry.id) setOverId(entry.id);
+      },
+      onDrop: (e) => {
+        e.preventDefault();
+        if (canDropOn(entry)) {
+          const order = moveEntry(entries.filter((x) => x.date === entry.date), dragged.id, entry.id);
+          onReorderEntries(order.map((x, i) => ({ id: x.id, sort_order: i })));
+        }
+        endDrag();
+      },
+      onDragEnd: endDrag
+    });
     return /* @__PURE__ */ import_react4.default.createElement("div", { className: "card-panel", style: { flex: 1 } }, /* @__PURE__ */ import_react4.default.createElement("div", { className: "card-header" }, /* @__PURE__ */ import_react4.default.createElement("div", null, /* @__PURE__ */ import_react4.default.createElement("h3", { style: { fontSize: "1.1rem", color: "var(--text-main)" } }, project.name), project.url && /* @__PURE__ */ import_react4.default.createElement(
       "a",
       {
@@ -13153,7 +13201,9 @@
         entry,
         onToggleDone: onToggleEntryDone,
         onDelete: onDeleteEntry,
-        onUpdateText: onUpdateEntryText
+        onUpdateText: onUpdateEntryText,
+        dragProps: dragPropsFor(entry),
+        dragClass: entry.id === dragId ? "entry-dragging" : entry.id === overId ? "entry-drop-target" : ""
       }
     ))));
   }
@@ -13449,6 +13499,14 @@
         if (onShowToast) onShowToast(e.message);
       }
     };
+    const handleReorderEntries = async (items) => {
+      try {
+        await API.reorderEntries(items);
+        await loadData();
+      } catch (e) {
+        if (onShowToast) onShowToast(e.message);
+      }
+    };
     const handleCreateCard = async (cardData) => {
       try {
         await API.createCard(cardData);
@@ -13493,7 +13551,8 @@
         onAddEntry: handleAddEntry,
         onToggleEntryDone: handleToggleEntryDone,
         onDeleteEntry: handleDeleteEntry,
-        onUpdateEntryText: handleUpdateEntryText
+        onUpdateEntryText: handleUpdateEntryText,
+        onReorderEntries: handleReorderEntries
       }
     )), /* @__PURE__ */ import_react7.default.createElement("div", { className: "right-panel" }, /* @__PURE__ */ import_react7.default.createElement(
       FlashcardGallery,
