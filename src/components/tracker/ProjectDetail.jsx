@@ -1,14 +1,27 @@
 import React, { useState } from 'react';
 import EntryItem from './EntryItem.jsx';
 
+// Moves the dragged entry into the target's slot: below it when dragging down, above it when dragging up.
+function moveEntry(list, fromId, toId) {
+  const next = [...list];
+  const from = next.findIndex(e => e.id === fromId);
+  const to = next.findIndex(e => e.id === toId);
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved);
+  return next;
+}
+
 export default function ProjectDetail({
   project,
   onAddEntry,
   onToggleEntryDone,
   onDeleteEntry,
-  onUpdateEntryText
+  onUpdateEntryText,
+  onReorderEntries
 }) {
   const [entryText, setEntryText] = useState('');
+  const [dragId, setDragId] = useState(null);
+  const [overId, setOverId] = useState(null);
   const [entryDate, setEntryDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   if (!project) {
@@ -32,6 +45,34 @@ export default function ProjectDetail({
   };
 
   const entries = project.entries || [];
+  const dragged = entries.find(e => e.id === dragId);
+
+  // Entries are sorted by date first, so reordering only makes sense within one date.
+  const canDropOn = (target) => dragged && dragged.id !== target.id && dragged.date === target.date;
+
+  const endDrag = () => { setDragId(null); setOverId(null); };
+
+  const dragPropsFor = (entry) => ({
+    onDragStart: (e) => {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(entry.id)); // Firefox needs data to start a drag
+      setDragId(entry.id);
+    },
+    onDragOver: (e) => {
+      if (!canDropOn(entry)) return;
+      e.preventDefault();
+      if (overId !== entry.id) setOverId(entry.id);
+    },
+    onDrop: (e) => {
+      e.preventDefault();
+      if (canDropOn(entry)) {
+        const order = moveEntry(entries.filter(x => x.date === entry.date), dragged.id, entry.id);
+        onReorderEntries(order.map((x, i) => ({ id: x.id, sort_order: i })));
+      }
+      endDrag();
+    },
+    onDragEnd: endDrag
+  });
 
   return (
     <div className="card-panel" style={{ flex: 1 }}>
@@ -91,6 +132,8 @@ export default function ProjectDetail({
               onToggleDone={onToggleEntryDone}
               onDelete={onDeleteEntry}
               onUpdateText={onUpdateEntryText}
+              dragProps={dragPropsFor(entry)}
+              dragClass={entry.id === dragId ? 'entry-dragging' : entry.id === overId ? 'entry-drop-target' : ''}
             />
           ))
         )}

@@ -101,6 +101,15 @@ export default function ProjectTracker({ onShowToast }) {
     }
   };
 
+  const handleReorderEntries = async (items) => {
+    try {
+      await API.reorderEntries(items);
+      await loadData();
+    } catch (e) {
+      if (onShowToast) onShowToast(e.message);
+    }
+  };
+
   // Flashcard Handlers
   const handleCreateCard = async (cardData) => {
     try {
@@ -152,6 +161,7 @@ export default function ProjectTracker({ onShowToast }) {
           onToggleEntryDone={handleToggleEntryDone}
           onDeleteEntry={handleDeleteEntry}
           onUpdateEntryText={handleUpdateEntryText}
+          onReorderEntries={handleReorderEntries}
         />
       </div>
 

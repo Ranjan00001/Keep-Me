@@ -1536,6 +1536,15 @@ th {
 .entry-card:hover {
   border-color: var(--text-muted);
 }
+.entry-card[draggable=true] {
+  cursor: grab;
+}
+.entry-card.entry-dragging {
+  opacity: 0.4;
+}
+.entry-card.entry-drop-target {
+  border-color: var(--accent-blue);
+}
 .entry-card.entry-done {
   opacity: 0.6;
 }

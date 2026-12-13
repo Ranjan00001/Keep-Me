@@ -17,7 +17,7 @@ function renderTextWithLinks(text) {
   });
 }
 
-export default function EntryItem({ entry, onToggleDone, onDelete, onUpdateText }) {
+export default function EntryItem({ entry, onToggleDone, onDelete, onUpdateText, dragProps = {}, dragClass = '' }) {
   const [isEditing, setIsEditing] = useState(false);
   const [text, setText] = useState(entry.text || '');
 
@@ -29,7 +29,11 @@ export default function EntryItem({ entry, onToggleDone, onDelete, onUpdateText 
   };
 
   return (
-    <div className={`entry-card ${entry.done ? 'entry-done' : ''}`}>
+    <div
+      className={`entry-card ${entry.done ? 'entry-done' : ''} ${dragClass}`}
+      draggable={!isEditing}
+      {...dragProps}
+    >
       <input
         type="checkbox"
         className="entry-checkbox"
